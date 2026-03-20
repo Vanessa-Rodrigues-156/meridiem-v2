@@ -171,25 +171,25 @@
         <div class="md:col-span-2 bg-bento-purple rounded-bento p-8 shadow-soft">
             <h3 class="text-xl font-bold text-purple-900 mb-5">Quick Actions</h3>
             <div class="grid grid-cols-2 gap-4">
-                <button class="bg-white p-4 rounded-[1.5rem] flex items-center gap-4 hover:shadow-md transition-shadow text-left group">
+                <button onclick="handleQuickAction('New Project')" class="bg-white p-4 rounded-[1.5rem] flex items-center gap-4 hover:shadow-md transition-shadow text-left group">
                     <div class="w-12 h-12 rounded-full bg-purple-50 flex items-center justify-center text-purple-600 group-hover:scale-110 transition-transform shadow-sm">
                         <i class="fa-solid fa-plus text-lg"></i>
                     </div>
                     <span class="font-bold text-purple-900 text-sm">New Project</span>
                 </button>
-                <button class="bg-white p-4 rounded-[1.5rem] flex items-center gap-4 hover:shadow-md transition-shadow text-left group">
+                <button onclick="handleQuickAction('Invite Team')" class="bg-white p-4 rounded-[1.5rem] flex items-center gap-4 hover:shadow-md transition-shadow text-left group">
                     <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform shadow-sm">
                         <i class="fa-solid fa-user-plus text-lg"></i>
                     </div>
                     <span class="font-bold text-blue-900 text-sm">Invite Team</span>
                 </button>
-                <button class="bg-white p-4 rounded-[1.5rem] flex items-center gap-4 hover:shadow-md transition-shadow text-left group">
+                <button onclick="handleQuickAction('Upload File')" class="bg-white p-4 rounded-[1.5rem] flex items-center gap-4 hover:shadow-md transition-shadow text-left group">
                     <div class="w-12 h-12 rounded-full bg-pink-50 flex items-center justify-center text-pink-600 group-hover:scale-110 transition-transform shadow-sm">
                         <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
                     </div>
                     <span class="font-bold text-pink-900 text-sm">Upload File</span>
                 </button>
-                <button class="bg-white p-4 rounded-[1.5rem] flex items-center gap-4 hover:shadow-md transition-shadow text-left group">
+                <button onclick="handleQuickAction('Get Report')" class="bg-white p-4 rounded-[1.5rem] flex items-center gap-4 hover:shadow-md transition-shadow text-left group">
                     <div class="w-12 h-12 rounded-full bg-yellow-50 flex items-center justify-center text-yellow-600 group-hover:scale-110 transition-transform shadow-sm">
                         <i class="fa-solid fa-chart-pie text-lg"></i>
                     </div>
@@ -204,7 +204,7 @@
                 <h3 class="text-xl font-bold text-slate-800">Recent Activity</h3>
                 <a href="#" class="text-sm font-bold text-purple-500 hover:text-purple-600 bg-purple-50 px-3 py-1.5 rounded-full transition-colors">View All</a>
             </div>
-            <div class="space-y-5">
+            <div class="space-y-5" id="activity-feed">
                 <!-- Activity Item 1 -->
                 <div class="flex items-center gap-4 p-2 rounded-2xl hover:bg-slate-50 transition-colors cursor-pointer">
                     <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-500 shrink-0">
@@ -240,5 +240,144 @@
 
     </div>
 
+    <!-- Notification Toast Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 flex flex-col gap-2 z-50"></div>
+
+    <script>
+        // --- Interactions ---
+
+        // Elements
+        const searchInput = document.querySelector('input[type="text"]');
+        const activityFeed = document.getElementById('activity-feed');
+        const toastContainer = document.getElementById('toast-container');
+        const notificationBtn = document.querySelector('.fa-bell').parentElement;
+
+        // Find the "View Tasks" button safely
+        const viewTasksBtn = Array.from(document.querySelectorAll('button')).find(btn => btn.textContent.trim() === 'View Tasks');
+        if (viewTasksBtn) {
+            viewTasksBtn.addEventListener('click', () => {
+                showToast('Navigating to your task list...', 'info');
+            });
+        }
+
+        // Search Interactivity
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && searchInput.value.trim() !== '') {
+                showToast(`Searching for: "${searchInput.value}"`, 'info');
+                searchInput.value = ''; // clear after search
+            }
+        });
+
+        // Notifications
+        notificationBtn.addEventListener('click', () => {
+            const badge = notificationBtn.querySelector('.bg-pink-500');
+            if (badge) {
+                 badge.remove(); // Mark as read
+                 showToast('You have 3 new notifications.', 'info');
+            } else {
+                 showToast('No new notifications.', 'info');
+            }
+        });
+
+        // Quick Actions
+        function handleQuickAction(actionName) {
+            showToast(`${actionName} action triggered!`, 'success');
+
+            // Optionally add to recent activity feed
+            if (actionName === 'New Project') {
+                addActivity('You', `created a new project`, 'just now', 'fa-folder-plus', 'purple');
+            } else if (actionName === 'Upload File') {
+                addActivity('You', `uploaded a file`, 'just now', 'fa-file-arrow-up', 'yellow');
+            }
+        }
+
+        // Add Activity Function
+        function addActivity(user, actionText, timeText, iconClass, colorPrefix) {
+
+            // Map colorPrefix to specific Tailwind classes for JIT
+            const bgColors = {
+                'purple': 'bg-purple-100',
+                'yellow': 'bg-yellow-100',
+            };
+            const textColors = {
+                'purple': 'text-purple-500',
+                'yellow': 'text-yellow-600',
+            }
+
+            const bgClass = bgColors[colorPrefix] || 'bg-slate-100';
+            const textClass = textColors[colorPrefix] || 'text-slate-500';
+
+            const newItemHtml = `
+                <div class="flex items-center gap-4 p-2 rounded-2xl hover:bg-slate-50 transition-colors cursor-pointer animate-fade-in-up">
+                    <div class="w-12 h-12 rounded-full ${bgClass} flex items-center justify-center ${textClass} shrink-0">
+                        <i class="fa-solid ${iconClass}"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-semibold text-bento-textMain"><span class="font-bold">${user}</span> ${actionText}</p>
+                        <p class="text-xs text-bento-textMuted mt-0.5 font-medium">${timeText}</p>
+                    </div>
+                </div>
+            `;
+
+            // Insert at beginning
+            activityFeed.insertAdjacentHTML('afterbegin', newItemHtml);
+
+            // Keep feed size manageable (remove last item if > 5)
+            if (activityFeed.children.length > 5) {
+                activityFeed.lastElementChild.remove();
+            }
+        }
+
+        // Toast Notification System
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+
+            // Styling based on type
+            let bgClass = 'bg-white';
+            let iconClass = 'fa-info-circle text-blue-500';
+
+            if (type === 'success') {
+                iconClass = 'fa-check-circle text-green-500';
+            }
+
+            toast.className = `${bgClass} shadow-soft rounded-2xl p-4 flex items-center gap-3 transform transition-all duration-300 translate-y-full opacity-0 border border-slate-100`;
+            toast.innerHTML = `
+                <i class="fa-solid ${iconClass} text-xl"></i>
+                <span class="font-semibold text-sm text-slate-800">${message}</span>
+            `;
+
+            toastContainer.appendChild(toast);
+
+            // Animate in
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-full', 'opacity-0');
+            });
+
+            // Remove after 3 seconds
+            setTimeout(() => {
+                toast.classList.add('translate-y-full', 'opacity-0');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300); // Wait for transition
+            }, 3000);
+        }
+
+    </script>
+
+    <style>
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fade-in-up {
+            animation: fadeInUp 0.3s ease-out forwards;
+        }
+    </style>
 </body>
 </html>
